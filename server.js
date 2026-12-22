@@ -8,7 +8,7 @@ const auth = require("./auth");
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-const FRONTEND_DIR = path.join(__dirname, "..");
+const FRONTEND_DIR = __dirname;
 const DATA_DIR = path.join(__dirname, "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
 
@@ -681,7 +681,7 @@ app.get("/api/images", async (req, res) => {
 });
 
 // Serve ONLY public frontend files (never expose backend/ or data/)
-app.use("/js", express.static(path.join(FRONTEND_DIR, "js")));
+app.get("/script.js", (req, res) => { res.sendFile(path.join(FRONTEND_DIR, "script.js")); });
 app.get("/style.css", (req, res) => {
     res.sendFile(path.join(FRONTEND_DIR, "style.css"));
 });
