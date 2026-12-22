@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WishLink | Wishlist &amp; Price Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- AUTH GATE (Login / Register / OTP / Reset Password) -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <div class="auth-logo">♡</div>
+                <div>
+                    <h1>WishLink</h1>
+                    <p>Your personal wishlist &amp; price tracker</p>
+                </div>
+            </div>
+
+            <div class="auth-tabs" id="authTabs" role="tablist">
+                <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+                <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
+            </div>
+
+            <div class="delivery-badges" id="deliveryBadges">
+                <span class="delivery-pill" id="gmailStatusBadge">Gmail OTP: Checking...</span>
+                <span class="delivery-pill" id="smsStatusBadge">SMS OTP: Checking...</span>
+            </div>
+
+            <div class="auth-alert" id="authAlert" hidden></div>
+
+            <!-- LOGIN PANEL -->
+            <div class="auth-panel active" id="authPanelLogin">
+                <div class="auth-mode-switch">
+                    <button type="button" class="mode-pill active" id="loginModePasswordBtn">Password</button>
+                    <button type="button" class="mode-pill" id="loginModeOtpBtn">Login with OTP</button>
+                </div>
+
+                <form id="loginPasswordForm">
+                    <div class="form-row">
+                        <label for="loginEmail">Gmail / Email or Mobile Number</label>
+                        <input type="text" id="loginEmail" placeholder="you@gmail.com or 9876543210" autocomplete="username" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="label-row">
+                            <label for="loginPassword">Password</label>
+                            <button type="button" class="btn-link auth-inline-link" id="openForgotBtn">Forgot password?</button>
+                        </div>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit" id="loginSubmitBtn">Sign In</button>
+                </form>
+
+                <form id="loginOtpRequestForm" hidden>
+                    <div class="channel-switch" role="group" aria-label="Login OTP channel">
+                        <button type="button" class="channel-btn active" data-login-channel="email">📧 Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-login-channel="sms">📱 Mobile Number</button>
+                    </div>
+                    <div class="form-row" id="loginOtpEmailGroup">
+                        <label for="loginOtpEmail">Registered Gmail / Email</label>
+                        <input type="email" id="loginOtpEmail" placeholder="you@gmail.com" autocomplete="email">
+                    </div>
+                    <div class="form-row" id="loginOtpPhoneGroup" hidden>
+                        <label for="loginOtpPhone">Registered Mobile Number</label>
+                        <input type="tel" id="loginOtpPhone" placeholder="9876543210 or +919876543210" autocomplete="tel">
+                    </div>
+                    <p class="auth-hint" id="loginOtpHint">We'll send a 6-digit one-time passcode to your Gmail inbox.</p>
+                    <button type="submit" class="btn btn-primary auth-submit" id="sendLoginOtpBtn">Send Login OTP</button>
+                </form>
+            </div>
+
+            <!-- REGISTER PANEL -->
+            <div class="auth-panel" id="authPanelRegister">
+                <form id="registerForm">
+                    <div class="form-row">
+                        <label for="regName">Full Name</label>
+                        <input type="text" id="regName" placeholder="Rohit Verma" maxlength="60" autocomplete="name" required>
+                    </div>
+                    <div class="form-row">
+                        <label>Send Verification OTP To</label>
+                        <div class="channel-switch" role="group" aria-label="Registration OTP channel">
+                            <button type="button" class="channel-btn active" data-reg-channel="email">📧 Gmail / Email</button>
+                            <button type="button" class="channel-btn" data-reg-channel="sms">📱 Mobile Number</button>
+                        </div>
+                    </div>
+                    <div class="form-row" id="regEmailGroup">
+                        <label for="regEmail" id="regEmailLabel">Gmail / Email Address *</label>
+                        <input type="email" id="regEmail" placeholder="you@gmail.com" autocomplete="email" required>
+                    </div>
+                    <div class="form-row" id="regPhoneGroup" hidden>
+                        <label for="regPhone" id="regPhoneLabel">Mobile Number *</label>
+                        <input type="tel" id="regPhone" placeholder="9876543210 or +919876543210" autocomplete="tel">
+                    </div>
+                    <div class="form-row-grid">
+                        <div class="form-row">
+                            <label for="regPassword">Password</label>
+                            <input type="password" id="regPassword" placeholder="Min 6 chars" minlength="6" autocomplete="new-password" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="regConfirmPassword">Confirm</label>
+                            <input type="password" id="regConfirmPassword" placeholder="Repeat password" minlength="6" autocomplete="new-password" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit" id="registerSubmitBtn">Create Account &amp; Send OTP</button>
+                </form>
+            </div>
+
+            <!-- OTP VERIFICATION PANEL -->
+            <div class="auth-panel" id="authPanelOtp">
+                <div class="auth-step-header">
+                    <h2 id="otpHeading">Verify Your Email</h2>
+                    <p class="muted-text" id="otpSubtitle">Enter the 6-digit code sent to your email.</p>
+                </div>
+
+                <div class="demo-otp-box" id="demoOtpBox" hidden>
+                    <div>
+                        <span class="demo-otp-label">Demo OTP Code</span>
+                        <strong id="demoOtpValue">000000</strong>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-xs" id="autoFillOtpBtn">Auto-fill</button>
+                </div>
+
+                <form id="verifyOtpForm">
+                    <div class="otp-inputs" id="otpInputs">
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 1" required>
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 2" required>
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 3" required>
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 4" required>
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 5" required>
+                        <input type="text" inputmode="numeric" maxlength="1" aria-label="OTP digit 6" required>
+                    </div>
+
+                    <div class="otp-meta">
+                        <span id="otpExpiryText">Expires in 05:00</span>
+                        <button type="button" class="btn-link" id="resendOtpBtn" disabled>Resend OTP (30s)</button>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary auth-submit" id="verifyOtpBtn">Verify &amp; Continue</button>
+                    <button type="button" class="btn btn-secondary auth-submit auth-back-btn" id="otpBackBtn">Back</button>
+                </form>
+            </div>
+
+            <!-- FORGOT / RESET PASSWORD PANEL -->
+            <div class="auth-panel" id="authPanelForgot">
+                <div class="auth-step-header">
+                    <h2 id="forgotHeading">Reset Password</h2>
+                    <p class="muted-text" id="forgotSubtitle">Choose Gmail or Mobile Number to receive a 6-digit reset OTP.</p>
+                </div>
+
+                <form id="forgotRequestForm">
+                    <div class="channel-switch" role="group" aria-label="Reset OTP channel">
+                        <button type="button" class="channel-btn active" data-forgot-channel="email">📧 Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-forgot-channel="sms">📱 Mobile Number</button>
+                    </div>
+                    <div class="form-row" id="forgotEmailGroup">
+                        <label for="forgotEmail">Account Gmail / Email</label>
+                        <input type="email" id="forgotEmail" placeholder="you@gmail.com" autocomplete="email">
+                    </div>
+                    <div class="form-row" id="forgotPhoneGroup" hidden>
+                        <label for="forgotPhone">Account Mobile Number</label>
+                        <input type="tel" id="forgotPhone" placeholder="9876543210 or +919876543210" autocomplete="tel">
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit" id="forgotSendOtpBtn">Send Reset OTP</button>
+                    <button type="button" class="btn btn-secondary auth-submit auth-back-btn" id="forgotBackBtn">Back to Sign In</button>
+                </form>
+
+                <form id="resetPasswordForm" hidden>
+                    <div class="demo-otp-box" id="resetDemoOtpBox" hidden>
+                        <div>
+                            <span class="demo-otp-label">Demo Reset OTP</span>
+                            <strong id="resetDemoOtpValue">000000</strong>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-xs" id="autoFillResetOtpBtn">Auto-fill</button>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="resetOtpInput">6-Digit OTP</label>
+                        <input type="text" id="resetOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="resetNewPassword">New Password</label>
+                        <input type="password" id="resetNewPassword" placeholder="Minimum 6 characters" minlength="6" autocomplete="new-password" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="resetConfirmPassword">Confirm New Password</label>
+                        <input type="password" id="resetConfirmPassword" placeholder="Repeat new password" minlength="6" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit" id="resetSaveBtn">Reset Password</button>
+                    <button type="button" class="btn btn-secondary auth-submit auth-back-btn" id="resetCancelBtn">Back to Sign In</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-shell" id="appShell" hidden>
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <h2>♡ WishLink</h2>
+            <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">&times;</button>
+        </div>
+
+        <p class="menu-title">MENU</p>
+        <nav class="nav-menu" aria-label="Primary navigation">
+            <a class="nav-link active" href="#dashboard" data-view="dashboard">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a class="nav-link" href="#wishlist" data-view="wishlist">
+                <span class="nav-icon">💜</span> My Wishlist
+            </a>
+            <a class="nav-link" href="#categories" data-view="categories">
+                <span class="nav-icon">🗂️</span> Categories
+            </a>
+            <a class="nav-link" href="#tracker" data-view="tracker">
+                <span class="nav-icon">📉</span> Price Tracker
+            </a>
+            <a class="nav-link" href="#settings" data-view="settings">
+                <span class="nav-icon">⚙️</span> Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user" id="sidebarUserCard">
+                <div class="sidebar-user-info">
+                    <strong id="sidebarUserName">User</strong>
+                    <span id="sidebarUserEmail">user@example.com</span>
+                </div>
+                <button type="button" class="logout-icon-btn" id="sidebarLogoutBtn" title="Sign out">Logout</button>
+            </div>
+            <div class="status-pill" id="backendStatus" title="Connection status">
+                <span class="status-dot"></span>
+                <span id="backendStatusText">Connecting...</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">☰</button>
+                <div>
+                    <h1 id="pageTitle">My Dashboard</h1>
+                    <p id="pageSubtitle">Manage your favorite products in one place.</p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <button class="btn btn-primary btn-top-add" id="topAddBtn" type="button">+ Add Product</button>
+                <div class="profile" id="profileAvatar" title="Open settings">RV</div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+            <div class="welcome">
+                <div>
+                    <h2 id="welcomeHeading">Welcome to WishLink! 👋</h2>
+                    <p>Save your favorite products, track prices, and never miss a deal.</p>
+                </div>
+                <button class="btn btn-welcome" id="welcomeAddBtn" type="button">+ Add New Item</button>
+            </div>
+
+            <section class="stats">
+                <div class="stat-card">
+                    <p>Total Products</p>
+                    <h2 id="statTotalProducts">0</h2>
+                    <span class="stat-note" id="statHighPriority">0 high priority</span>
+                </div>
+                <div class="stat-card">
+                    <p>Categories</p>
+                    <h2 id="statCategories">0</h2>
+                    <span class="stat-note" id="statTopCategory">None yet</span>
+                </div>
+                <div class="stat-card">
+                    <p>Price Alerts</p>
+                    <h2 id="statPriceAlerts">0</h2>
+                    <span class="stat-note" id="statTargetsMet">0 target met</span>
+                </div>
+                <div class="stat-card">
+                    <p>Total Wishlist Value</p>
+                    <h2 id="statTotalValue">₹0</h2>
+                    <span class="stat-note" id="statPotentialSavings">Save with target alerts</span>
+                </div>
+            </section>
+
+            <section class="dashboard-deals" id="dealsBanner" hidden>
+                <div class="section-row">
+                    <h3>🎯 Price Targets Met</h3>
+                    <button class="btn-link" type="button" data-go-view="tracker">Open Price Tracker →</button>
+                </div>
+                <div class="deals-list" id="dealsList"></div>
+            </section>
+
+            <div class="section-row dashboard-products-header">
+                <div>
+                    <h2>Recent Wishlist Items</h2>
+                    <p class="muted-text">Your latest saved products at a glance.</p>
+                </div>
+                <button class="btn-link" type="button" data-go-view="wishlist">View all &amp; filter →</button>
+            </div>
+            <section class="products" id="dashboardProducts"></section>
+        </section>
+
+        <!-- MY WISHLIST VIEW -->
+        <section class="view" id="view-wishlist">
+            <div class="toolbar">
+                <input type="text" id="search" placeholder="Search name, category, notes...">
+                <select id="categoryFilter" aria-label="Filter by category">
+                    <option value="all">All Categories</option>
+                </select>
+                <select id="priorityFilter" aria-label="Filter by priority">
+                    <option value="all">All Priorities</option>
+                    <option value="high">High Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                </select>
+                <select id="sortPrice" aria-label="Sort products">
+                    <option value="default">Sort: Default</option>
+                    <option value="newest">Newest First</option>
+                    <option value="low">Price: Low to High</option>
+                    <option value="high">Price: High to Low</option>
+                    <option value="name">Name: A to Z</option>
+                </select>
+                <button class="btn btn-primary" id="wishlistAddBtn" type="button">+ Add Product</button>
+            </div>
+
+            <div class="results-bar">
+                <span id="wishlistResultCount">Showing 0 products</span>
+                <button class="btn-link" id="clearFiltersBtn" type="button" hidden>Clear filters</button>
+            </div>
+
+            <section class="products" id="products"></section>
+        </section>
+
+        <!-- CATEGORIES VIEW -->
+        <section class="view" id="view-categories">
+            <div class="panel category-add-panel">
+                <div>
+                    <h3>Manage Categories</h3>
+                    <p class="muted-text">Organize your wishlist and click any category to view its items.</p>
+                </div>
+                <form id="addCategoryForm" class="inline-form">
+                    <input type="text" id="newCategoryInput" placeholder="New category name (e.g. Books)" maxlength="40" required>
+                    <button class="btn btn-primary" type="submit">+ Add Category</button>
+                </form>
+            </div>
+            <section class="categories-grid" id="categoriesGrid"></section>
+        </section>
+
+        <!-- PRICE TRACKER VIEW -->
+        <section class="view" id="view-tracker">
+            <div class="toolbar">
+                <div class="tracker-tabs" role="tablist" aria-label="Price alert filters">
+                    <button class="tab-btn active" type="button" data-tracker-filter="all">All Items</button>
+                    <button class="tab-btn" type="button" data-tracker-filter="alerts">Alerts Set</button>
+                    <button class="tab-btn" type="button" data-tracker-filter="met">Target Met</button>
+                </div>
+                <button class="btn btn-primary" id="trackerAddBtn" type="button">+ Add Tracked Item</button>
+            </div>
+            <section class="tracker-list" id="trackerList"></section>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view" id="view-settings">
+            <div class="settings-grid">
+                <form class="panel" id="settingsForm">
+                    <h3>Profile &amp; Preferences</h3>
+                    <p class="muted-text">Customize how WishLink looks and formats prices.</p>
+
+                    <div class="form-row">
+                        <label for="settingUserName">Display Name</label>
+                        <input type="text" id="settingUserName" maxlength="40" required>
+                    </div>
+                    <div class="form-row-grid">
+                        <div class="form-row">
+                            <label for="settingInitials">Avatar Initials (2 letters)</label>
+                            <input type="text" id="settingInitials" maxlength="2" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="settingCurrency">Currency</label>
+                            <select id="settingCurrency">
+                                <option value="INR">INR (₹)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <label for="settingDefaultSort">Default Sort Order</label>
+                        <select id="settingDefaultSort">
+                            <option value="default">Default</option>
+                            <option value="newest">Newest First</option>
+                            <option value="low">Price: Low to High</option>
+                            <option value="high">Price: High to Low</option>
+                            <option value="name">Name: A to Z</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Save Preferences</button>
+                </form>
+
+                <div class="panel">
+                    <h3>Data &amp; Backup</h3>
+                    <p class="muted-text">Keep your wishlist safe or move it between devices.</p>
+
+                    <div class="storage-info" id="storageInfoBox">
+                        Checking backend connection...
+                    </div>
+
+                    <div class="account-box" id="settingsAccountBox">
+                        <div>
+                            <strong id="settingsAccountEmail">—</strong>
+                            <span class="alert-badge met">Verified</span>
+                        </div>
+                        <button class="btn btn-danger-outline" id="settingsLogoutBtn" type="button">Sign Out</button>
+                    </div>
+
+                    <div class="settings-actions">
+                        <button class="btn btn-secondary" id="exportDataBtn" type="button">Export JSON Backup</button>
+                        <button class="btn btn-secondary" id="importDataBtn" type="button">Import JSON Backup</button>
+                        <input type="file" id="importFileInput" accept="application/json" hidden>
+                        <button class="btn btn-danger-outline" id="resetDataBtn" type="button">Reset Sample Data</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    </div>
+
+    <!-- ADD / EDIT PRODUCT MODAL -->
+    <div class="modal-overlay" id="productModal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+            <div class="modal-header">
+                <h2 id="productModalTitle">Add Product</h2>
+                <button class="modal-close" type="button" data-close-modal="productModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="productId">
+                <div class="form-row">
+                    <label for="productName">Product Name *</label>
+                    <input type="text" id="productName" placeholder="e.g. Sony Wireless Headphones" maxlength="100" required>
+                </div>
+
+                <div class="form-row-grid">
+                    <div class="form-row">
+                        <label for="productPrice">Current Price *</label>
+                        <input type="number" id="productPrice" min="1" step="any" placeholder="1999" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="productTargetPrice">Target Alert Price</label>
+                        <input type="number" id="productTargetPrice" min="1" step="any" placeholder="Optional">
+                    </div>
+                </div>
+
+                <div class="form-row-grid">
+                    <div class="form-row">
+                        <label for="productCategory">Category *</label>
+                        <input type="text" id="productCategory" list="categoryDatalist" placeholder="Select or type category" required>
+                        <datalist id="categoryDatalist"></datalist>
+                    </div>
+                    <div class="form-row">
+                        <label for="productPriority">Priority</label>
+                        <select id="productPriority">
+                            <option value="high">High</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label for="productUrl">Store Link (optional)</label>
+                    <input type="url" id="productUrl" placeholder="https://...">
+                </div>
+
+                <div class="form-row">
+                    <label for="productImage">Image URL (optional)</label>
+                    <div class="input-with-btn">
+                        <input type="url" id="productImage" placeholder="Leave blank to auto-fetch">
+                        <button class="btn btn-secondary" id="fetchImageBtn" type="button">Find Image</button>
+                    </div>
+                    <div class="image-suggestions" id="imageSuggestions" hidden></div>
+                </div>
+
+                <div class="form-row">
+                    <label for="productNotes">Notes (optional)</label>
+                    <textarea id="productNotes" rows="2" maxlength="300" placeholder="Color, size, sale reminder..."></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-close-modal="productModal">Cancel</button>
+                    <button class="btn btn-primary" type="submit" id="saveProductBtn">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- QUICK UPDATE PRICE MODAL -->
+    <div class="modal-overlay" id="priceModal" hidden>
+        <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+            <div class="modal-header">
+                <h2 id="priceModalTitle">Update Price &amp; Alert</h2>
+                <button class="modal-close" type="button" data-close-modal="priceModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="priceForm">
+                <input type="hidden" id="priceProductId">
+                <p class="muted-text" id="priceProductLabel"></p>
+                <div class="form-row">
+                    <label for="quickCurrentPrice">Current Price *</label>
+                    <input type="number" id="quickCurrentPrice" min="1" step="any" required>
+                </div>
+                <div class="form-row">
+                    <label for="quickTargetPrice">Target Alert Price</label>
+                    <input type="number" id="quickTargetPrice" min="1" step="any" placeholder="Leave blank to remove alert">
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-close-modal="priceModal">Cancel</button>
+                    <button class="btn btn-primary" type="submit">Update Price</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONFIRM MODAL -->
+    <div class="modal-overlay" id="confirmModal" hidden>
+        <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+            <div class="modal-header">
+                <h2 id="confirmTitle">Confirm Action</h2>
+                <button class="modal-close" type="button" data-close-modal="confirmModal" aria-label="Close modal">&times;</button>
+            </div>
+            <p id="confirmMessage" class="confirm-message"></p>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" type="button" data-close-modal="confirmModal">Cancel</button>
+                <button class="btn btn-danger" type="button" id="confirmOkBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
