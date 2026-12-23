@@ -1,19 +1,26 @@
-# WishLink — Wishlist & Price Tracker
+# WishLink — Multi-User Wishlist, Price Tracker & Admin Panel
 
-A full-stack personal wishlist and price tracker built with HTML, CSS, vanilla JavaScript, and a Node.js + Express backend with JSON file persistence.
+A full-stack personal wishlist and price tracker built with **HTML, CSS, vanilla JavaScript, Node.js, and Express** — featuring strict per-user wishlist isolation, Gmail/Mobile OTP authentication, automatic product image search, and a secure role-based Admin Panel.
 
-## Features
+## Key Features
 
-- **Authentication & OTP System**: Register with email + password and 6-digit OTP verification, Sign In with password **or** passwordless Login OTP, Forgot/Reset Password with OTP, session tokens (`Bearer`), per-user isolated wishlists, and Logout.
-- **Demo OTP Mode**: Runs out of the box without email/SMS credentials — OTPs are logged in the server terminal and shown in a demo banner with one-click Auto-fill. Set `DEMO_OTP=false` when connecting a real email/SMS provider.
-- **Dashboard**: Live stats (Total Products, Categories, Price Alerts, Total Value), price-drop alerts, and quick access to your wishlist.
-- **My Wishlist**: Add, edit, delete, search, filter by category, and sort products (Default, Newest, Price Low-High / High-Low, Name A-Z) via a modal form with auto-fetched product images.
-- **Categories**: View counts and total value per category, jump into filtered views, and add, rename, or delete categories.
-- **Price Tracker**: Set target prices, update current prices to build price history, see target-met / above-target badges, and open saved store links.
-- **Settings**: Customize profile name/initials, currency (`INR`, `USD`, `EUR`, `GBP`), default sort, backup/restore JSON, reset sample data, and sign out.
-- **Persistence**: Saves auth data to `backend/data/auth.json` (scrypt-hashed passwords, SHA-256 hashed OTPs & sessions) and per-user wishlist data to `backend/data/store.json`.
+- **User-Wise Separate Wishlists**: Every product is tied to its owner's unique `ownerId`. New accounts start with an empty wishlist (no shared/fake products), and backend authorization strictly blocks cross-user reads/edits/deletes (`403 Forbidden`).
+- **Secure Admin Panel (`role: "admin"`)**:
+  - Separate **Admin Login** (`/api/auth/admin-login`) rejecting normal user accounts (`403`).
+  - **Overview Dashboard**: Total registered users, active users (7d), verified users, total products, price alerts, combined wishlist value, top categories, and recent signups.
+  - **User Management**: Search users, inspect a user's full wishlist, promote/demote roles, and delete accounts (cascades their wishlist and revokes sessions).
+  - **Product Moderation**: View all users' products with owner info, search/filter by category, and delete inappropriate items.
+  - No hardcoded passwords or exposed `passwordHash` values anywhere.
+- **Automatic Product Image Search**:
+  - Typing a product name inside the **Add/Edit Product** modal automatically searches relevant photos (**Pexels** optional + **DummyJSON** + **Openverse** + **Wikimedia Commons**).
+  - Shows a live loading preview and clickable thumbnail picker before saving.
+  - Smart typo/synonym handling (e.g., `kingstone pendrive` → `Kingston USB flash drive`).
+- **Login, Register, OTP & Password Reset**:
+  - Supports both **Gmail / Email OTP** (`nodemailer`) and **Mobile Number SMS OTP** (Twilio / Fast2SMS).
+  - Works immediately in **Demo OTP Mode** until real credentials are added in `backend/.env`.
+- **Full Wishlist Tools**: Dashboard stats, My Wishlist (CRUD, search, category/priority filters, non-destructive sorting), Categories manager, Price Tracker with history trail, and Settings (currency `INR/USD/EUR/GBP`, JSON backup export/import, clear personal wishlist).
 
-## How to Run
+## How to Run Locally
 
 ```powershell
 cd "C:\Users\ROHIT\web development\projects\wishlink\backend"
@@ -21,37 +28,87 @@ npm install
 npm start
 ```
 
-Then open **http://localhost:5001** in your browser.
+Open **http://localhost:5001** in your browser.
 
-## Enable Real Gmail / Mobile SMS OTP Delivery
+## Secure Initial Admin Setup
 
-By default, WishLink runs in **Demo OTP Mode** so you can test every flow without API keys. To send real OTPs:
+Never hardcode admin passwords in code! Use either method:
 
-1. Copy `backend/.env.example` to `backend/.env`.
-2. Fill in **Gmail SMTP** (for Email OTPs):
-   - Enable 2-Step Verification on your Google Account.
-   - Generate a 16-character App Password at https://myaccount.google.com/apppasswords.
-   - Set `GMAIL_USER` and `GMAIL_APP_PASSWORD`.
-3. Fill in **one SMS provider** (for Mobile Number OTPs):
-   - **Twilio** (global): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
-   - **Fast2SMS** (India `+91`): `FAST2SMS_API_KEY`
-4. Set `DEMO_OTP=false` to hide demo OTP codes, then restart the server.
+### Option A — Local CLI (Recommended for local PC)
+```powershell
+cd "C:\Users\ROHIT\web development\projects\wishlink\backend"
+npm run create-admin
+```
+Follow the prompts to create (or promote) an admin account.
+
+### Option B — Environment Variables (Recommended for Render / production)
+In `backend/.env` (local) or **Render → Environment**:
+```env
+ADMIN_NAME=WishLink Admin
+ADMIN_EMAIL=your-admin-email@gmail.com
+ADMIN_PASSWORD=YourStrongPasswordHere
+```
+Restart the server — it automatically creates/promotes that admin account on startup using `scrypt` hashing.
+
+## Optional Real Gmail / SMS OTP & Pexels Images
+
+Copy `backend/.env.example` to `backend/.env` and fill in only what you need:
+- **Gmail OTP**: `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google App Password)
+- **SMS OTP**: `FAST2SMS_API_KEY` (India `+91`) **or** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
+- **Hide Demo OTP in production**: `DEMO_OTP=false`
+- **Optional Pexels high-res product photos**: `PEXELS_API_KEY`
 
 ## API Endpoints
 
+### Auth & OTP
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Public | Register via Gmail or Mobile & send OTP |
+| `POST` | `/api/auth/verify-otp` | Public | Verify signup/login OTP & issue session token |
+| `POST` | `/api/auth/resend-otp` | Public | Resend OTP (30s cooldown) |
+| `POST` | `/api/auth/login` | Public | User sign-in with email/mobile + password |
+| `POST` | `/api/auth/admin-login` | Public | Separate role-enforced Admin login (`403` for non-admins) |
+| `POST` | `/api/auth/login-otp/request` | Public | Passwordless OTP login request |
+| `POST` | `/api/auth/forgot-password` | Public | Send password reset OTP |
+| `POST` | `/api/auth/reset-password` | Public | Reset password via OTP & revoke old sessions |
+| `POST` | `/api/auth/logout` | Auth | Revoke current session token |
+| `GET` | `/api/auth/me` | Auth | Current user profile & role |
+
+### User Wishlist (Strictly scoped to `req.user.id`)
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/health` | Check backend status |
-| `GET` | `/api/state` | Load products, categories, and settings |
-| `GET` | `/api/products` | List all products |
-| `POST` | `/api/products` | Create a product |
-| `PUT` | `/api/products/:id` | Update a product & append price history |
-| `DELETE` | `/api/products/:id` | Delete a product |
-| `POST` | `/api/categories` | Add a category |
-| `PUT` | `/api/categories/:name` | Rename a category |
-| `DELETE` | `/api/categories/:name` | Delete a category (`?reassign=true` moves items to General) |
+| `GET` | `/api/state` | Load logged-in user's products, categories & settings |
+| `GET` | `/api/products` | List logged-in user's products |
+| `GET` | `/api/products/:id` | Get own product (`403` if owned by another user) |
+| `POST` | `/api/products` | Create product owned by `req.user.id` |
+| `PUT` | `/api/products/:id` | Update own product (`403` if owned by another user) |
+| `DELETE` | `/api/products/:id` | Delete own product (`403` if owned by another user) |
+| `POST/PUT/DELETE` | `/api/categories` | Manage own categories |
 | `PUT` | `/api/settings` | Save user preferences |
-| `GET` | `/api/export` | Download JSON backup |
-| `POST` | `/api/import` | Restore JSON backup |
-| `POST` | `/api/reset` | Reset to sample data |
-| `GET` | `/api/images?search=...` | Search product thumbnails via DummyJSON |
+| `GET` | `/api/export` | Export personal JSON backup |
+| `POST` | `/api/import` | Import JSON backup into personal wishlist |
+| `POST` | `/api/reset` | Clear personal wishlist only |
+| `GET` | `/api/images?search=...` | Automatic multi-provider product image search |
+
+### Admin Panel (`requireAuth` + `requireAdmin`)
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/admin/stats` | Platform user/product/category analytics |
+| `GET` | `/api/admin/users?search=` | List/search all users (no passwords exposed) |
+| `GET` | `/api/admin/users/:id` | Inspect user details & wishlist |
+| `PATCH` | `/api/admin/users/:id` | Update role (`admin`/`user`) or verified flag |
+| `DELETE` | `/api/admin/users/:id` | Delete user account, sessions & wishlist |
+| `GET` | `/api/admin/products?search=&category=` | List/filter all products with owner details |
+| `DELETE` | `/api/admin/products/:id?ownerId=` | Moderate/delete any user's product |
+
+## Render Deployment
+
+1. Upload the updated files to GitHub (use `wishlink-github-fix/` if deploying from your existing flat GitHub repo).
+2. In Render (`Web Service`):
+   - **Branch:** `main`
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Root Directory:** leave blank for flat repo, or `backend` for nested repo.
+3. In Render → **Environment**, add `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` to create your secure admin account automatically on boot (plus optional Gmail/SMS/Pexels keys).
+
+> **Production Storage Note:** Free Render instances use ephemeral disk storage, so `backend/data/*.json` resets after sleep/redeploy. For permanent cloud data later, migrate `auth.json` and `store.json` to MongoDB Atlas or Supabase (or attach a Render Persistent Disk).

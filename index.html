@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <div class="auth-screen" id="authScreen">
         <div class="auth-card">
             <div class="auth-brand">
-                <div class="auth-logo">♡</div>
+                <div class="auth-logo">â™¡</div>
                 <div>
                     <h1>WishLink</h1>
                     <p>Your personal wishlist &amp; price tracker</p>
@@ -54,8 +54,8 @@
 
                 <form id="loginOtpRequestForm" hidden>
                     <div class="channel-switch" role="group" aria-label="Login OTP channel">
-                        <button type="button" class="channel-btn active" data-login-channel="email">📧 Gmail / Email</button>
-                        <button type="button" class="channel-btn" data-login-channel="sms">📱 Mobile Number</button>
+                        <button type="button" class="channel-btn active" data-login-channel="email">ðŸ“§ Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-login-channel="sms">ðŸ“± Mobile Number</button>
                     </div>
                     <div class="form-row" id="loginOtpEmailGroup">
                         <label for="loginOtpEmail">Registered Gmail / Email</label>
@@ -67,6 +67,30 @@
                     </div>
                     <p class="auth-hint" id="loginOtpHint">We'll send a 6-digit one-time passcode to your Gmail inbox.</p>
                     <button type="submit" class="btn btn-primary auth-submit" id="sendLoginOtpBtn">Send Login OTP</button>
+                </form>
+
+                <div class="auth-admin-entry">
+                    <button type="button" class="btn-link" id="openAdminLoginBtn">ðŸ›¡ï¸ Admin Panel Login â†’</button>
+                </div>
+            </div>
+
+            <!-- ADMIN LOGIN PANEL -->
+            <div class="auth-panel" id="authPanelAdmin">
+                <div class="auth-step-header">
+                    <h2>ðŸ›¡ï¸ Admin Login</h2>
+                    <p class="muted-text">Authorized administrators only. Normal user accounts are rejected.</p>
+                </div>
+                <form id="adminLoginForm">
+                    <div class="form-row">
+                        <label for="adminLoginEmail">Admin Email or Mobile Number</label>
+                        <input type="text" id="adminLoginEmail" placeholder="admin@example.com" autocomplete="username" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="adminLoginPassword">Admin Password</label>
+                        <input type="password" id="adminLoginPassword" placeholder="Enter admin password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-submit" id="adminLoginSubmitBtn">Sign In as Admin</button>
+                    <button type="button" class="btn btn-secondary auth-submit auth-back-btn" id="adminLoginBackBtn">Back to User Login</button>
                 </form>
             </div>
 
@@ -80,8 +104,8 @@
                     <div class="form-row">
                         <label>Send Verification OTP To</label>
                         <div class="channel-switch" role="group" aria-label="Registration OTP channel">
-                            <button type="button" class="channel-btn active" data-reg-channel="email">📧 Gmail / Email</button>
-                            <button type="button" class="channel-btn" data-reg-channel="sms">📱 Mobile Number</button>
+                            <button type="button" class="channel-btn active" data-reg-channel="email">ðŸ“§ Gmail / Email</button>
+                            <button type="button" class="channel-btn" data-reg-channel="sms">ðŸ“± Mobile Number</button>
                         </div>
                     </div>
                     <div class="form-row" id="regEmailGroup">
@@ -150,8 +174,8 @@
 
                 <form id="forgotRequestForm">
                     <div class="channel-switch" role="group" aria-label="Reset OTP channel">
-                        <button type="button" class="channel-btn active" data-forgot-channel="email">📧 Gmail / Email</button>
-                        <button type="button" class="channel-btn" data-forgot-channel="sms">📱 Mobile Number</button>
+                        <button type="button" class="channel-btn active" data-forgot-channel="email">ðŸ“§ Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-forgot-channel="sms">ðŸ“± Mobile Number</button>
                     </div>
                     <div class="form-row" id="forgotEmailGroup">
                         <label for="forgotEmail">Account Gmail / Email</label>
@@ -198,26 +222,29 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="brand">
-            <h2>♡ WishLink</h2>
+            <h2>â™¡ WishLink</h2>
             <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">&times;</button>
         </div>
 
         <p class="menu-title">MENU</p>
         <nav class="nav-menu" aria-label="Primary navigation">
             <a class="nav-link active" href="#dashboard" data-view="dashboard">
-                <span class="nav-icon">📊</span> Dashboard
+                <span class="nav-icon">ðŸ“Š</span> Dashboard
             </a>
             <a class="nav-link" href="#wishlist" data-view="wishlist">
-                <span class="nav-icon">💜</span> My Wishlist
+                <span class="nav-icon">ðŸ’œ</span> My Wishlist
             </a>
             <a class="nav-link" href="#categories" data-view="categories">
-                <span class="nav-icon">🗂️</span> Categories
+                <span class="nav-icon">ðŸ—‚ï¸</span> Categories
             </a>
             <a class="nav-link" href="#tracker" data-view="tracker">
-                <span class="nav-icon">📉</span> Price Tracker
+                <span class="nav-icon">ðŸ“‰</span> Price Tracker
             </a>
             <a class="nav-link" href="#settings" data-view="settings">
-                <span class="nav-icon">⚙️</span> Settings
+                <span class="nav-icon">âš™ï¸</span> Settings
+            </a>
+            <a class="nav-link nav-admin" href="#admin" data-view="admin" id="adminNavLink" hidden>
+                <span class="nav-icon">ðŸ›¡ï¸</span> Admin Panel
             </a>
         </nav>
 
@@ -239,7 +266,7 @@
     <main class="main">
         <header class="topbar">
             <div class="topbar-left">
-                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">☰</button>
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">â˜°</button>
                 <div>
                     <h1 id="pageTitle">My Dashboard</h1>
                     <p id="pageSubtitle">Manage your favorite products in one place.</p>
@@ -255,7 +282,7 @@
         <section class="view active" id="view-dashboard">
             <div class="welcome">
                 <div>
-                    <h2 id="welcomeHeading">Welcome to WishLink! 👋</h2>
+                    <h2 id="welcomeHeading">Welcome to WishLink! ðŸ‘‹</h2>
                     <p>Save your favorite products, track prices, and never miss a deal.</p>
                 </div>
                 <button class="btn btn-welcome" id="welcomeAddBtn" type="button">+ Add New Item</button>
@@ -279,15 +306,15 @@
                 </div>
                 <div class="stat-card">
                     <p>Total Wishlist Value</p>
-                    <h2 id="statTotalValue">₹0</h2>
+                    <h2 id="statTotalValue">â‚¹0</h2>
                     <span class="stat-note" id="statPotentialSavings">Save with target alerts</span>
                 </div>
             </section>
 
             <section class="dashboard-deals" id="dealsBanner" hidden>
                 <div class="section-row">
-                    <h3>🎯 Price Targets Met</h3>
-                    <button class="btn-link" type="button" data-go-view="tracker">Open Price Tracker →</button>
+                    <h3>ðŸŽ¯ Price Targets Met</h3>
+                    <button class="btn-link" type="button" data-go-view="tracker">Open Price Tracker â†’</button>
                 </div>
                 <div class="deals-list" id="dealsList"></div>
             </section>
@@ -297,7 +324,7 @@
                     <h2>Recent Wishlist Items</h2>
                     <p class="muted-text">Your latest saved products at a glance.</p>
                 </div>
-                <button class="btn-link" type="button" data-go-view="wishlist">View all &amp; filter →</button>
+                <button class="btn-link" type="button" data-go-view="wishlist">View all &amp; filter â†’</button>
             </div>
             <section class="products" id="dashboardProducts"></section>
         </section>
@@ -380,10 +407,10 @@
                         <div class="form-row">
                             <label for="settingCurrency">Currency</label>
                             <select id="settingCurrency">
-                                <option value="INR">INR (₹)</option>
+                                <option value="INR">INR (â‚¹)</option>
                                 <option value="USD">USD ($)</option>
-                                <option value="EUR">EUR (€)</option>
-                                <option value="GBP">GBP (£)</option>
+                                <option value="EUR">EUR (â‚¬)</option>
+                                <option value="GBP">GBP (Â£)</option>
                             </select>
                         </div>
                     </div>
@@ -410,7 +437,7 @@
 
                     <div class="account-box" id="settingsAccountBox">
                         <div>
-                            <strong id="settingsAccountEmail">—</strong>
+                            <strong id="settingsAccountEmail">â€”</strong>
                             <span class="alert-badge met">Verified</span>
                         </div>
                         <button class="btn btn-danger-outline" id="settingsLogoutBtn" type="button">Sign Out</button>
@@ -420,7 +447,117 @@
                         <button class="btn btn-secondary" id="exportDataBtn" type="button">Export JSON Backup</button>
                         <button class="btn btn-secondary" id="importDataBtn" type="button">Import JSON Backup</button>
                         <input type="file" id="importFileInput" accept="application/json" hidden>
-                        <button class="btn btn-danger-outline" id="resetDataBtn" type="button">Reset Sample Data</button>
+                        <button class="btn btn-danger-outline" id="resetDataBtn" type="button">Clear My Wishlist</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN PANEL VIEW (Visible & accessible to admins only) -->
+        <section class="view" id="view-admin">
+            <div class="admin-banner">
+                <div>
+                    <h2>ðŸ›¡ï¸ Admin Control Panel</h2>
+                    <p>Monitor registered users, inspect all wishlists, and moderate products securely.</p>
+                </div>
+                <button class="btn btn-welcome" id="adminRefreshBtn" type="button">â†» Refresh Data</button>
+            </div>
+
+            <div class="tracker-tabs admin-tabs" role="tablist" aria-label="Admin panel sections">
+                <button class="tab-btn active" type="button" data-admin-tab="overview">Overview</button>
+                <button class="tab-btn" type="button" data-admin-tab="users">Users</button>
+                <button class="tab-btn" type="button" data-admin-tab="products">All Products</button>
+            </div>
+
+            <!-- Admin Overview Tab -->
+            <div class="admin-tab-panel active" id="adminTabOverview">
+                <section class="stats" id="adminStatsGrid">
+                    <div class="stat-card">
+                        <p>Total Registered Users</p>
+                        <h2 id="adminStatUsers">0</h2>
+                        <span class="stat-note" id="adminStatVerified">0 verified</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>Active Users (7d)</p>
+                        <h2 id="adminStatActive">0</h2>
+                        <span class="stat-note" id="adminStatAdmins">0 admin(s)</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>Total Wishlist Products</p>
+                        <h2 id="adminStatProducts">0</h2>
+                        <span class="stat-note" id="adminStatAlerts">0 price alerts</span>
+                    </div>
+                    <div class="stat-card">
+                        <p>Combined Wishlist Value</p>
+                        <h2 id="adminStatValue">â‚¹0</h2>
+                        <span class="stat-note">Across all accounts</span>
+                    </div>
+                </section>
+
+                <div class="settings-grid">
+                    <div class="panel">
+                        <h3>Top Categories</h3>
+                        <p class="muted-text">Most saved product categories across all users.</p>
+                        <div class="admin-cat-list" id="adminTopCategories"></div>
+                    </div>
+                    <div class="panel">
+                        <h3>Recent Registrations</h3>
+                        <p class="muted-text">Latest accounts created on WishLink.</p>
+                        <div class="admin-recent-list" id="adminRecentUsers"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Users Tab -->
+            <div class="admin-tab-panel" id="adminTabUsers" hidden>
+                <div class="toolbar">
+                    <input type="text" id="adminUserSearch" placeholder="Search users by name, email, phone, or ID...">
+                    <span class="muted-text" id="adminUserCount">0 users</span>
+                </div>
+                <div class="panel table-panel">
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Contact</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Products</th>
+                                    <th>Joined</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminUsersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Products Tab -->
+            <div class="admin-tab-panel" id="adminTabProducts" hidden>
+                <div class="toolbar">
+                    <input type="text" id="adminProductSearch" placeholder="Search product, category, or owner...">
+                    <select id="adminProductCategoryFilter" aria-label="Filter admin products by category">
+                        <option value="all">All Categories</option>
+                    </select>
+                    <span class="muted-text" id="adminProductCount">0 products</span>
+                </div>
+                <div class="panel table-panel">
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Owner</th>
+                                    <th>Priority</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminProductsTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -475,9 +612,17 @@
                 </div>
 
                 <div class="form-row">
-                    <label for="productImage">Image URL (optional)</label>
-                    <div class="input-with-btn">
-                        <input type="url" id="productImage" placeholder="Leave blank to auto-fetch">
+                    <label for="productImage">Product Image (auto-found when you type a name)</label>
+                    <div class="image-preview-box" id="productImagePreviewBox">
+                        <div class="image-preview-stage" id="productImagePreviewStage">ðŸ›ï¸</div>
+                        <div class="image-preview-meta">
+                            <strong id="imagePreviewTitle">Live Image Preview</strong>
+                            <p id="imagePreviewStatus" class="muted-text">Type a product name above to automatically search matching images.</p>
+                            <button class="btn btn-secondary btn-xs" id="clearImageBtn" type="button" hidden>Clear Image</button>
+                        </div>
+                    </div>
+                    <div class="input-with-btn" style="margin-top: 8px;">
+                        <input type="url" id="productImage" placeholder="Auto-filled or paste custom image URL">
                         <button class="btn btn-secondary" id="fetchImageBtn" type="button">Find Image</button>
                     </div>
                     <div class="image-suggestions" id="imageSuggestions" hidden></div>
@@ -537,9 +682,23 @@
         </div>
     </div>
 
+    <!-- ADMIN USER DETAILS MODAL -->
+    <div class="modal-overlay" id="adminUserModal" hidden>
+        <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="adminUserModalTitle">
+            <div class="modal-header">
+                <h2 id="adminUserModalTitle">User Details</h2>
+                <button class="modal-close" type="button" data-close-modal="adminUserModal" aria-label="Close modal">&times;</button>
+            </div>
+            <div id="adminUserModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" type="button" data-close-modal="adminUserModal">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATIONS -->
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>

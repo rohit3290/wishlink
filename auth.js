@@ -10,6 +10,7 @@ const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_COOLDOWN_MS = 30 * 1000; // 30 seconds
 const OTP_MAX_ATTEMPTS = 5;
 const SESSION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function ensureAuthStore() {
     if (!fs.existsSync(DATA_DIR)) {
@@ -22,8 +23,15 @@ function ensureAuthStore() {
     }
     try {
         const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8"));
+        const users = Array.isArray(parsed.users) ? parsed.users : [];
+        // Ensure every legacy user has a role field
+        users.forEach(u => {
+            if (u.role !== "admin" && u.role !== "user") {
+                u.role = "user";
+            }
+        });
         return {
-            users: Array.isArray(parsed.users) ? parsed.users : [],
+            users,
             otps: Array.isArray(parsed.otps) ? parsed.otps : [],
             sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
         };
@@ -59,7 +67,7 @@ function isValidEmail(email) {
 function normalizePhone(raw) {
     const cleaned = String(raw || "").trim().replace(/[\s\-()]/g, "");
     if (!cleaned) return "";
-    if (/^\d{10}$/.test(cleaned)) return "+91" + cleaned; // Default 10-digit numbers to India (+91)
+    if (/^\d{10}$/.test(cleaned)) return "+91" + cleaned;
     if (/^91\d{10}$/.test(cleaned)) return "+" + cleaned;
     if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
     return "";
@@ -128,10 +136,119 @@ function publicUser(user) {
         email: user.email || "",
         phone: user.phone || "",
         initials: user.initials || makeInitials(user.name),
+        role: user.role === "admin" ? "admin" : "user",
         verified: Boolean(user.verified),
         verifiedVia: user.verifiedVia || (user.email ? "email" : "sms"),
+        lastActiveAt: user.lastActiveAt || user.updatedAt || user.createdAt,
         createdAt: user.createdAt
     };
+}
+
+// Securely initialize an admin account from environment variables (never hardcoded!)
+function ensureAdminFromEnv() {
+    const rawId = process.env.ADMIN_EMAIL || process.env.ADMIN_PHONE || "";
+    const rawPass = process.env.ADMIN_PASSWORD || "";
+    if (!rawId || !rawPass) return { created: false, reason: "env_not_set" };
+    if (rawPass.length < 8) {
+        console.warn("[WishLink Admin] ADMIN_PASSWORD must be at least 8 characters. Skipping env admin bootstrap.");
+        return { created: false, reason: "weak_password" };
+    }
+
+    const parsed = parseIdentifier(rawId);
+    if (!parsed) {
+        console.warn("[WishLink Admin] ADMIN_EMAIL / ADMIN_PHONE is invalid. Skipping env admin bootstrap.");
+        return { created: false, reason: "invalid_identifier" };
+    }
+
+    const store = ensureAuthStore();
+    const existing = findUserByIdentifier(store, parsed.value);
+    const now = new Date().toISOString();
+    const adminName = String(process.env.ADMIN_NAME || "WishLink Admin").trim().slice(0, 60);
+
+    if (existing) {
+        let changed = false;
+        if (existing.role !== "admin") {
+            existing.role = "admin";
+            changed = true;
+        }
+        if (!existing.verified) {
+            existing.verified = true;
+            changed = true;
+        }
+        if (process.env.ADMIN_RESET_PASSWORD === "true") {
+            existing.passwordHash = hashPassword(rawPass);
+            changed = true;
+        }
+        if (changed) {
+            existing.updatedAt = now;
+            saveAuthStore(store);
+            console.log(`[WishLink Admin] Promoted existing account (${parsed.value}) to admin.`);
+        }
+        return { created: false, promoted: changed, identifier: parsed.value };
+    }
+
+    const adminUser = {
+        id: "u_admin_" + crypto.randomUUID().slice(0, 6),
+        name: adminName,
+        email: parsed.channel === "email" ? parsed.value : "",
+        phone: parsed.channel === "sms" ? parsed.value : "",
+        initials: makeInitials(adminName),
+        role: "admin",
+        passwordHash: hashPassword(rawPass),
+        verified: true,
+        verifiedVia: parsed.channel,
+        createdAt: now,
+        updatedAt: now,
+        lastActiveAt: now
+    };
+    store.users.push(adminUser);
+    saveAuthStore(store);
+    console.log(`[WishLink Admin] Initialized admin account from env: ${parsed.value}`);
+    return { created: true, identifier: parsed.value };
+}
+
+function createAdminAccount({ name, identifier, password }) {
+    const cleanName = String(name || "WishLink Admin").trim().slice(0, 60);
+    const parsed = parseIdentifier(identifier);
+    const cleanPassword = String(password || "");
+
+    if (!parsed) throw new Error("Enter a valid email address or mobile number.");
+    if (cleanPassword.length < 8) throw new Error("Admin password must be at least 8 characters long.");
+
+    const store = ensureAuthStore();
+    const existing = findUserByIdentifier(store, parsed.value);
+    const now = new Date().toISOString();
+
+    if (existing) {
+        existing.role = "admin";
+        existing.verified = true;
+        existing.passwordHash = hashPassword(cleanPassword);
+        if (cleanName) {
+            existing.name = cleanName;
+            existing.initials = makeInitials(cleanName);
+        }
+        existing.updatedAt = now;
+        saveAuthStore(store);
+        return { action: "updated", user: publicUser(existing) };
+    }
+
+    const user = {
+        id: "u_admin_" + crypto.randomUUID().slice(0, 6),
+        name: cleanName,
+        email: parsed.channel === "email" ? parsed.value : "",
+        phone: parsed.channel === "sms" ? parsed.value : "",
+        initials: makeInitials(cleanName),
+        role: "admin",
+        passwordHash: hashPassword(cleanPassword),
+        verified: true,
+        verifiedVia: parsed.channel,
+        createdAt: now,
+        updatedAt: now,
+        lastActiveAt: now
+    };
+    store.users.push(user);
+    saveAuthStore(store);
+    return { action: "created", user: publicUser(user) };
 }
 
 function createOtpEntry(store, target, channel, purpose) {
@@ -257,6 +374,16 @@ function requireAuth(req, res, next) {
     next();
 }
 
+function requireAdmin(req, res, next) {
+    if (!req.user) {
+        return res.status(401).json({ message: "Please sign in first." });
+    }
+    if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required." });
+    }
+    next();
+}
+
 function buildOtpResponse(target, channel, purpose, otpInfo, delivery) {
     const channelLabel =
         delivery.deliveredVia === "gmail"
@@ -267,7 +394,7 @@ function buildOtpResponse(target, channel, purpose, otpInfo, delivery) {
 
     const payload = {
         message: `OTP sent to ${channelLabel}.`,
-        email: target, // kept for backward compatibility
+        email: target,
         target,
         channel,
         purpose,
@@ -349,11 +476,13 @@ async function registerUser({ name, email, phone, password, channel = "email" })
             email: cleanEmail,
             phone: cleanPhone,
             initials: makeInitials(cleanName),
+            role: "user", // Always default to normal user
             passwordHash: hashPassword(cleanPassword),
             verified: false,
             verifiedVia: cleanChannel,
             createdAt: now,
-            updatedAt: now
+            updatedAt: now,
+            lastActiveAt: now
         });
     }
 
@@ -392,9 +521,11 @@ function verifyOtpAndSignIn({ email, target, otp, purpose = "verify", channel })
     checkOtp(store, parsed.value, validPurpose, otp);
 
     const wasUnverified = !user.verified;
+    const now = new Date().toISOString();
     user.verified = true;
     user.verifiedVia = parsed.channel;
-    user.updatedAt = new Date().toISOString();
+    user.updatedAt = now;
+    user.lastActiveAt = now;
 
     const token = createSession(store, user.id);
     saveAuthStore(store);
@@ -498,6 +629,42 @@ async function loginWithPassword({ email, identifier, password }) {
         return { needsVerification: true, ...payload };
     }
 
+    user.lastActiveAt = new Date().toISOString();
+    const token = createSession(store, user.id);
+    saveAuthStore(store);
+
+    return {
+        token,
+        user: publicUser(user)
+    };
+}
+
+// Separate strictly enforced Admin Login
+function loginAsAdmin({ identifier, email, password }) {
+    const parsed = parseIdentifier(identifier || email);
+    const cleanPassword = String(password || "");
+
+    if (!parsed || !cleanPassword) {
+        const err = new Error("Please enter admin email/mobile and password.");
+        err.status = 400;
+        throw err;
+    }
+
+    const store = ensureAuthStore();
+    const user = findUserByIdentifier(store, parsed.value);
+    if (!user || !verifyPassword(cleanPassword, user.passwordHash)) {
+        const err = new Error("Invalid admin credentials.");
+        err.status = 401;
+        throw err;
+    }
+    if (user.role !== "admin") {
+        const err = new Error("This account does not have admin privileges.");
+        err.status = 403;
+        throw err;
+    }
+
+    user.verified = true;
+    user.lastActiveAt = new Date().toISOString();
     const token = createSession(store, user.id);
     saveAuthStore(store);
 
@@ -626,17 +793,112 @@ function updateUserProfile(userId, { name, initials }) {
     return publicUser(user);
 }
 
+// Admin helpers (never expose passwordHash or tokens!)
+function getAllUsers() {
+    const store = ensureAuthStore();
+    const now = Date.now();
+    const activeSessionUsers = new Set(
+        store.sessions
+            .filter(s => new Date(s.expiresAt).getTime() > now)
+            .map(s => s.userId)
+    );
+
+    return store.users.map(u => {
+        const lastActiveMs = new Date(u.lastActiveAt || u.updatedAt || u.createdAt).getTime();
+        const isActive = activeSessionUsers.has(u.id) || (now - lastActiveMs < ACTIVE_WINDOW_MS);
+        return {
+            ...publicUser(u),
+            isActive,
+            hasActiveSession: activeSessionUsers.has(u.id)
+        };
+    });
+}
+
+function getUserById(userId) {
+    const store = ensureAuthStore();
+    const u = store.users.find(x => x.id === userId);
+    return u ? publicUser(u) : null;
+}
+
+function hasAnyAdmin() {
+    const store = ensureAuthStore();
+    return store.users.some(u => u.role === "admin");
+}
+
+function updateUserByAdmin(targetUserId, { role, verified }, actingAdminId) {
+    const store = ensureAuthStore();
+    const user = store.users.find(u => u.id === targetUserId);
+    if (!user) {
+        const err = new Error("User not found.");
+        err.status = 404;
+        throw err;
+    }
+
+    if (role !== undefined) {
+        if (role !== "admin" && role !== "user") {
+            const err = new Error("Invalid role. Must be 'admin' or 'user'.");
+            err.status = 400;
+            throw err;
+        }
+        if (user.id === actingAdminId && role !== "admin") {
+            const err = new Error("You cannot remove your own admin role.");
+            err.status = 400;
+            throw err;
+        }
+        user.role = role;
+    }
+    if (verified !== undefined) {
+        user.verified = Boolean(verified);
+    }
+    user.updatedAt = new Date().toISOString();
+    saveAuthStore(store);
+    return publicUser(user);
+}
+
+function deleteUserByAdmin(targetUserId, actingAdminId) {
+    if (targetUserId === actingAdminId) {
+        const err = new Error("You cannot delete your own admin account while signed in.");
+        err.status = 400;
+        throw err;
+    }
+
+    const store = ensureAuthStore();
+    const idx = store.users.findIndex(u => u.id === targetUserId);
+    if (idx === -1) {
+        const err = new Error("User not found.");
+        err.status = 404;
+        throw err;
+    }
+
+    const removed = store.users[idx];
+    store.users.splice(idx, 1);
+    store.sessions = store.sessions.filter(s => s.userId !== targetUserId);
+    if (removed.email) store.otps = store.otps.filter(o => o.target !== removed.email);
+    if (removed.phone) store.otps = store.otps.filter(o => o.target !== removed.phone);
+    saveAuthStore(store);
+    return publicUser(removed);
+}
+
 module.exports = {
     requireAuth,
+    requireAdmin,
     getAuthenticatedUser,
+    ensureAdminFromEnv,
+    createAdminAccount,
+    hasAnyAdmin,
     registerUser,
     verifyOtpAndSignIn,
     resendOtp,
     loginWithPassword,
+    loginAsAdmin,
     requestLoginOtp,
     requestPasswordReset,
     resetPassword,
     logoutSession,
     updateUserProfile,
+    getAllUsers,
+    getUserById,
+    updateUserByAdmin,
+    deleteUserByAdmin,
     getDeliveryStatus: otpSender.getDeliveryStatus
 };
