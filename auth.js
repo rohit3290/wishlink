@@ -2,9 +2,11 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const otpSender = require("./otpSender");
+const db = require("./db");
 
 const DATA_DIR = path.join(__dirname, "data");
 const AUTH_FILE = path.join(DATA_DIR, "auth.json");
+let authCache = null;
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_COOLDOWN_MS = 30 * 1000; // 30 seconds
@@ -13,33 +15,55 @@ const SESSION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function ensureAuthStore() {
+    if (authCache) {
+        return authCache;
+    }
     if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(AUTH_FILE)) {
         const empty = { users: [], otps: [], sessions: [] };
         fs.writeFileSync(AUTH_FILE, JSON.stringify(empty, null, 2), "utf8");
+        authCache = empty;
         return empty;
     }
     try {
         const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8"));
         const users = Array.isArray(parsed.users) ? parsed.users : [];
-        // Ensure every legacy user has a role field
         users.forEach(u => {
             if (u.role !== "admin" && u.role !== "user") {
                 u.role = "user";
             }
         });
-        return {
+        authCache = {
             users,
             otps: Array.isArray(parsed.otps) ? parsed.otps : [],
             sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
         };
+        return authCache;
     } catch (err) {
         console.error("Failed to read auth.json, recreating:", err);
         const empty = { users: [], otps: [], sessions: [] };
         fs.writeFileSync(AUTH_FILE, JSON.stringify(empty, null, 2), "utf8");
+        authCache = empty;
         return empty;
+    }
+}
+
+async function hydrateAuthFromMongo() {
+    if (!db.isMongoConnected()) return;
+    const remote = await db.loadAuthFromMongo();
+    if (remote && remote.users.length > 0) {
+        authCache = remote;
+        console.log(`[WishLink DB] Loaded ${remote.users.length} user(s) from MongoDB.`);
+    } else {
+        // Migrate existing local auth.json users into MongoDB on first connect
+        const local = ensureAuthStore();
+        authCache = local;
+        if (local.users.length > 0) {
+            await db.writeAuthToMongo(local);
+            console.log(`[WishLink DB] Migrated ${local.users.length} user(s) into MongoDB.`);
+        }
     }
 }
 
@@ -50,10 +74,12 @@ function saveAuthStore(store) {
     const now = Date.now();
     store.otps = store.otps.filter(o => new Date(o.expiresAt).getTime() > now);
     store.sessions = store.sessions.filter(s => new Date(s.expiresAt).getTime() > now);
+    authCache = store;
 
     const temp = AUTH_FILE + ".tmp";
     fs.writeFileSync(temp, JSON.stringify(store, null, 2), "utf8");
     fs.renameSync(temp, AUTH_FILE);
+    db.queueAuthSync(store);
 }
 
 function normalizeEmail(email) {
@@ -882,6 +908,7 @@ function deleteUserByAdmin(targetUserId, actingAdminId) {
 module.exports = {
     requireAuth,
     requireAdmin,
+    hydrateAuthFromMongo,
     getAuthenticatedUser,
     ensureAdminFromEnv,
     createAdminAccount,

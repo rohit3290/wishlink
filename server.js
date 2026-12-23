@@ -4,9 +4,11 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const auth = require("./auth");
+const db = require("./db");
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+let rootStoreCache = null;
 
 // Auto-detect nested (local: backend/server.js) vs flat (GitHub root: server.js) layout
 const IS_FLAT_LAYOUT = fs.existsSync(path.join(__dirname, "index.html"));
@@ -33,18 +35,21 @@ function createEmptyUserStore(user = null) {
 
 // Multi-user store wrapper with strict per-user ownerId attachment
 function readRootStore() {
+    if (rootStoreCache) {
+        return rootStoreCache;
+    }
     if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(STORE_FILE)) {
         const fresh = { legacyStore: null, usersById: {} };
         fs.writeFileSync(STORE_FILE, JSON.stringify(fresh, null, 2), "utf8");
+        rootStoreCache = fresh;
         return fresh;
     }
 
     try {
         const parsed = JSON.parse(fs.readFileSync(STORE_FILE, "utf8"));
-        // Migrate old flat store format safely
         if (parsed && Array.isArray(parsed.products) && !parsed.usersById) {
             const migrated = {
                 legacyStore: {
@@ -65,7 +70,6 @@ function readRootStore() {
             usersById: parsed?.usersById && typeof parsed.usersById === "object" ? parsed.usersById : {}
         };
 
-        // Ensure every existing product explicitly carries its ownerId
         let changed = false;
         for (const [uid, bucket] of Object.entries(root.usersById)) {
             if (!bucket || !Array.isArray(bucket.products)) continue;
@@ -76,6 +80,7 @@ function readRootStore() {
                 }
             }
         }
+        rootStoreCache = root;
         if (changed) {
             writeRootStore(root);
         }
@@ -92,9 +97,28 @@ function writeRootStore(root) {
     if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
     }
+    rootStoreCache = root;
     const tempFile = STORE_FILE + ".tmp";
     fs.writeFileSync(tempFile, JSON.stringify(root, null, 2), "utf8");
     fs.renameSync(tempFile, STORE_FILE);
+    db.queueStoreSync(root);
+}
+
+async function hydrateStoreFromMongo() {
+    if (!db.isMongoConnected()) return;
+    const remote = await db.loadRootStoreFromMongo();
+    const hasRemoteData = remote && Object.keys(remote.usersById || {}).length > 0;
+    if (hasRemoteData) {
+        rootStoreCache = remote;
+        console.log(`[WishLink DB] Loaded ${Object.keys(remote.usersById).length} user wishlist(s) from MongoDB.`);
+    } else {
+        const local = readRootStore();
+        rootStoreCache = local;
+        if (Object.keys(local.usersById || {}).length > 0) {
+            await db.writeRootStoreToMongo(local);
+            console.log(`[WishLink DB] Migrated ${Object.keys(local.usersById).length} user wishlist(s) into MongoDB.`);
+        }
+    }
 }
 
 function getUserStore(user) {
@@ -241,6 +265,7 @@ app.get("/api/health", (req, res) => {
     res.json({
         status: "ok",
         message: "WishLink Backend Running!",
+        database: db.getDatabaseStatus(),
         delivery,
         demoOtp: delivery.demoOtpAllowed,
         hasAdmin: auth.hasAnyAdmin(),
@@ -1162,6 +1187,9 @@ if (IS_FLAT_LAYOUT) {
 app.get("/style.css", (req, res) => {
     res.sendFile(path.join(FRONTEND_DIR, "style.css"));
 });
+app.get("/og-image.jpg", (req, res) => {
+    res.sendFile(path.join(FRONTEND_DIR, "og-image.jpg"));
+});
 app.get("/", (req, res) => {
     res.sendFile(path.join(FRONTEND_DIR, "index.html"));
 });
@@ -1171,14 +1199,22 @@ app.use("/api", (req, res) => {
     res.status(404).json({ message: "API route not found." });
 });
 
-// Initialize stores and optional env-based admin account on boot
-readRootStore();
-auth.ensureAdminFromEnv();
+// Initialize database (MongoDB Atlas if MONGODB_URI is set, otherwise local JSON), hydrate stores, and boot server
+async function startServer() {
+    readRootStore();
+    await db.connectMongo();
+    await auth.hydrateAuthFromMongo();
+    await hydrateStoreFromMongo();
+    auth.ensureAdminFromEnv();
 
-app.listen(PORT, () => {
-    const delivery = auth.getDeliveryStatus();
-    console.log(`WishLink app running at http://localhost:${PORT} (${IS_FLAT_LAYOUT ? "flat" : "nested"} layout)`);
-    console.log(
-        `[WishLink OTP] Gmail: ${delivery.gmailConfigured ? "LIVE" : "DEMO"} | SMS: ${delivery.smsConfigured ? delivery.smsProvider.toUpperCase() : "DEMO"} | Admin exists: ${auth.hasAnyAdmin() ? "YES" : "NO (run npm run create-admin or set ADMIN_EMAIL/ADMIN_PASSWORD)"}`
-    );
-});
+    app.listen(PORT, () => {
+        const delivery = auth.getDeliveryStatus();
+        const dbStatus = db.getDatabaseStatus();
+        console.log(`WishLink app running at http://localhost:${PORT} (${IS_FLAT_LAYOUT ? "flat" : "nested"} layout)`);
+        console.log(
+            `[WishLink DB] Active: ${dbStatus.type.toUpperCase()} | OTP Gmail: ${delivery.gmailConfigured ? "LIVE" : "DEMO"} | SMS: ${delivery.smsConfigured ? delivery.smsProvider.toUpperCase() : "DEMO"} | Admin exists: ${auth.hasAnyAdmin() ? "YES" : "NO"}`
+        );
+    });
+}
+
+startServer();
