@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     <div class="auth-screen" id="authScreen">
         <div class="auth-card">
             <div class="auth-brand">
-                <div class="auth-logo">â™¡</div>
+                <div class="auth-logo">♡</div>
                 <div>
                     <h1>WishLink</h1>
                     <p>Your personal wishlist &amp; price tracker</p>
@@ -54,8 +54,8 @@
 
                 <form id="loginOtpRequestForm" hidden>
                     <div class="channel-switch" role="group" aria-label="Login OTP channel">
-                        <button type="button" class="channel-btn active" data-login-channel="email">ðŸ“§ Gmail / Email</button>
-                        <button type="button" class="channel-btn" data-login-channel="sms">ðŸ“± Mobile Number</button>
+                        <button type="button" class="channel-btn active" data-login-channel="email">📧 Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-login-channel="sms">📱 Mobile Number</button>
                     </div>
                     <div class="form-row" id="loginOtpEmailGroup">
                         <label for="loginOtpEmail">Registered Gmail / Email</label>
@@ -70,14 +70,14 @@
                 </form>
 
                 <div class="auth-admin-entry">
-                    <button type="button" class="btn-link" id="openAdminLoginBtn">ðŸ›¡ï¸ Admin Panel Login â†’</button>
+                    <button type="button" class="btn-link" id="openAdminLoginBtn">🛡️ Admin Panel Login →</button>
                 </div>
             </div>
 
             <!-- ADMIN LOGIN PANEL -->
             <div class="auth-panel" id="authPanelAdmin">
                 <div class="auth-step-header">
-                    <h2>ðŸ›¡ï¸ Admin Login</h2>
+                    <h2>🛡️ Admin Login</h2>
                     <p class="muted-text">Authorized administrators only. Normal user accounts are rejected.</p>
                 </div>
                 <form id="adminLoginForm">
@@ -104,8 +104,8 @@
                     <div class="form-row">
                         <label>Send Verification OTP To</label>
                         <div class="channel-switch" role="group" aria-label="Registration OTP channel">
-                            <button type="button" class="channel-btn active" data-reg-channel="email">ðŸ“§ Gmail / Email</button>
-                            <button type="button" class="channel-btn" data-reg-channel="sms">ðŸ“± Mobile Number</button>
+                            <button type="button" class="channel-btn active" data-reg-channel="email">📧 Gmail / Email</button>
+                            <button type="button" class="channel-btn" data-reg-channel="sms">📱 Mobile Number</button>
                         </div>
                     </div>
                     <div class="form-row" id="regEmailGroup">
@@ -174,8 +174,8 @@
 
                 <form id="forgotRequestForm">
                     <div class="channel-switch" role="group" aria-label="Reset OTP channel">
-                        <button type="button" class="channel-btn active" data-forgot-channel="email">ðŸ“§ Gmail / Email</button>
-                        <button type="button" class="channel-btn" data-forgot-channel="sms">ðŸ“± Mobile Number</button>
+                        <button type="button" class="channel-btn active" data-forgot-channel="email">📧 Gmail / Email</button>
+                        <button type="button" class="channel-btn" data-forgot-channel="sms">📱 Mobile Number</button>
                     </div>
                     <div class="form-row" id="forgotEmailGroup">
                         <label for="forgotEmail">Account Gmail / Email</label>
@@ -222,29 +222,29 @@
 
     <aside class="sidebar" id="sidebar">
         <div class="brand">
-            <h2>â™¡ WishLink</h2>
+            <h2>♡ WishLink</h2>
             <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Close menu">&times;</button>
         </div>
 
         <p class="menu-title">MENU</p>
         <nav class="nav-menu" aria-label="Primary navigation">
             <a class="nav-link active" href="#dashboard" data-view="dashboard">
-                <span class="nav-icon">ðŸ“Š</span> Dashboard
+                <span class="nav-icon">📊</span> Dashboard
             </a>
             <a class="nav-link" href="#wishlist" data-view="wishlist">
-                <span class="nav-icon">ðŸ’œ</span> My Wishlist
+                <span class="nav-icon">💜</span> My Wishlist
             </a>
             <a class="nav-link" href="#categories" data-view="categories">
-                <span class="nav-icon">ðŸ—‚ï¸</span> Categories
+                <span class="nav-icon">🗂️</span> Categories
             </a>
             <a class="nav-link" href="#tracker" data-view="tracker">
-                <span class="nav-icon">ðŸ“‰</span> Price Tracker
+                <span class="nav-icon">📉</span> Price Tracker
             </a>
             <a class="nav-link" href="#settings" data-view="settings">
-                <span class="nav-icon">âš™ï¸</span> Settings
+                <span class="nav-icon">⚙️</span> Settings
             </a>
             <a class="nav-link nav-admin" href="#admin" data-view="admin" id="adminNavLink" hidden>
-                <span class="nav-icon">ðŸ›¡ï¸</span> Admin Panel
+                <span class="nav-icon">🛡️</span> Admin Panel
             </a>
         </nav>
 
@@ -266,7 +266,7 @@
     <main class="main">
         <header class="topbar">
             <div class="topbar-left">
-                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">â˜°</button>
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">☰</button>
                 <div>
                     <h1 id="pageTitle">My Dashboard</h1>
                     <p id="pageSubtitle">Manage your favorite products in one place.</p>
@@ -282,7 +282,7 @@
         <section class="view active" id="view-dashboard">
             <div class="welcome">
                 <div>
-                    <h2 id="welcomeHeading">Welcome to WishLink! ðŸ‘‹</h2>
+                    <h2 id="welcomeHeading">Welcome to WishLink! 👋</h2>
                     <p>Save your favorite products, track prices, and never miss a deal.</p>
                 </div>
                 <button class="btn btn-welcome" id="welcomeAddBtn" type="button">+ Add New Item</button>
@@ -306,15 +306,15 @@
                 </div>
                 <div class="stat-card">
                     <p>Total Wishlist Value</p>
-                    <h2 id="statTotalValue">â‚¹0</h2>
+                    <h2 id="statTotalValue">₹0</h2>
                     <span class="stat-note" id="statPotentialSavings">Save with target alerts</span>
                 </div>
             </section>
 
             <section class="dashboard-deals" id="dealsBanner" hidden>
                 <div class="section-row">
-                    <h3>ðŸŽ¯ Price Targets Met</h3>
-                    <button class="btn-link" type="button" data-go-view="tracker">Open Price Tracker â†’</button>
+                    <h3>🎯 Price Targets Met</h3>
+                    <button class="btn-link" type="button" data-go-view="tracker">Open Price Tracker →</button>
                 </div>
                 <div class="deals-list" id="dealsList"></div>
             </section>
@@ -324,7 +324,7 @@
                     <h2>Recent Wishlist Items</h2>
                     <p class="muted-text">Your latest saved products at a glance.</p>
                 </div>
-                <button class="btn-link" type="button" data-go-view="wishlist">View all &amp; filter â†’</button>
+                <button class="btn-link" type="button" data-go-view="wishlist">View all &amp; filter →</button>
             </div>
             <section class="products" id="dashboardProducts"></section>
         </section>
@@ -407,10 +407,10 @@
                         <div class="form-row">
                             <label for="settingCurrency">Currency</label>
                             <select id="settingCurrency">
-                                <option value="INR">INR (â‚¹)</option>
+                                <option value="INR">INR (₹)</option>
                                 <option value="USD">USD ($)</option>
-                                <option value="EUR">EUR (â‚¬)</option>
-                                <option value="GBP">GBP (Â£)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
                             </select>
                         </div>
                     </div>
@@ -437,7 +437,7 @@
 
                     <div class="account-box" id="settingsAccountBox">
                         <div>
-                            <strong id="settingsAccountEmail">â€”</strong>
+                            <strong id="settingsAccountEmail">—</strong>
                             <span class="alert-badge met">Verified</span>
                         </div>
                         <button class="btn btn-danger-outline" id="settingsLogoutBtn" type="button">Sign Out</button>
@@ -457,10 +457,10 @@
         <section class="view" id="view-admin">
             <div class="admin-banner">
                 <div>
-                    <h2>ðŸ›¡ï¸ Admin Control Panel</h2>
+                    <h2>🛡️ Admin Control Panel</h2>
                     <p>Monitor registered users, inspect all wishlists, and moderate products securely.</p>
                 </div>
-                <button class="btn btn-welcome" id="adminRefreshBtn" type="button">â†» Refresh Data</button>
+                <button class="btn btn-welcome" id="adminRefreshBtn" type="button">↻ Refresh Data</button>
             </div>
 
             <div class="tracker-tabs admin-tabs" role="tablist" aria-label="Admin panel sections">
@@ -489,7 +489,7 @@
                     </div>
                     <div class="stat-card">
                         <p>Combined Wishlist Value</p>
-                        <h2 id="adminStatValue">â‚¹0</h2>
+                        <h2 id="adminStatValue">₹0</h2>
                         <span class="stat-note">Across all accounts</span>
                     </div>
                 </section>
@@ -614,7 +614,7 @@
                 <div class="form-row">
                     <label for="productImage">Product Image (auto-found when you type a name)</label>
                     <div class="image-preview-box" id="productImagePreviewBox">
-                        <div class="image-preview-stage" id="productImagePreviewStage">ðŸ›ï¸</div>
+                        <div class="image-preview-stage" id="productImagePreviewStage">🛍️</div>
                         <div class="image-preview-meta">
                             <strong id="imagePreviewTitle">Live Image Preview</strong>
                             <p id="imagePreviewStatus" class="muted-text">Type a product name above to automatically search matching images.</p>
